@@ -6,7 +6,7 @@ cd "$ROOT_DIR"
 
 export PYTHONPATH="$ROOT_DIR/.deps${PYTHONPATH:+:$PYTHONPATH}"
 PYTHON_EXE="${PYTHON_EXE:-$ROOT_DIR/.venv/bin/python}"
-BROWSER_PROFILE="${BROWSER_PROFILE:-$HOME/.lseg-rpa-browser-profile}"
+BROWSER_PROFILE="${BROWSER_PROFILE:-$ROOT_DIR/.browser-profile}"
 CDP_URL="${CDP_URL:-http://127.0.0.1:9222/json/version}"
 WORKSPACE_URL="${WORKSPACE_URL:-https://workspace.refinitiv.com/web/Apps/research-next/?st=OAPermID#/?st=OAPermID}"
 CONFIG_PATH="${CONFIG_PATH:-config/config.macos.yaml}"
@@ -40,6 +40,7 @@ wait_for_cdp() {
 
 if [[ ! -x "$PYTHON_EXE" ]]; then
   echo "[ERROR] Python venv not found: $PYTHON_EXE"
+  echo "[INFO] Run ./setup_macos.sh first."
   exit 1
 fi
 

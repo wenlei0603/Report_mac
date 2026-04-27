@@ -8,6 +8,7 @@ PYTHON_EXE="${PYTHON_EXE:-$ROOT_DIR/.venv/bin/python}"
 
 if [[ ! -x "$PYTHON_EXE" ]]; then
   echo "[ERROR] Python venv not found: $PYTHON_EXE"
+  echo "[INFO] Run ./setup_macos.sh first."
   exit 1
 fi
 
