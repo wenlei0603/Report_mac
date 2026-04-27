@@ -14,6 +14,7 @@ import argparse
 import csv
 import hashlib
 import json
+import platform
 import shutil
 import sqlite3
 import sys
@@ -234,21 +235,65 @@ def unique_destination(path: Path) -> Path:
     raise RuntimeError(f"Could not find available destination name for {path}")
 
 
-def archive_task_downloads(config: dict, task: core.RequestTask, since: datetime, runner: core.Runner) -> list[Path]:
+def history_candidates(config: dict) -> list[Path]:
+    candidates: list[Path] = []
     user_data_dir = str(config.get("browser", {}).get("user_data_dir") or "").strip()
-    if not user_data_dir:
+    if user_data_dir:
+        base = Path(user_data_dir)
+        candidates.extend(
+            [
+                base / "Default" / "History",
+                base / "History",
+            ]
+        )
+
+    home = Path.home()
+    system_name = platform.system()
+    if system_name == "Darwin":
+        candidates.extend(
+            [
+                home / "Library/Application Support/Microsoft Edge/Default/History",
+                home / "Library/Application Support/Google/Chrome/Default/History",
+            ]
+        )
+    elif system_name == "Windows":
+        candidates.extend(
+            [
+                home / "AppData/Local/Microsoft/Edge/User Data/Default/History",
+                home / "AppData/Local/Google/Chrome/User Data/Default/History",
+            ]
+        )
+
+    seen: set[Path] = set()
+    ordered: list[Path] = []
+    for path in candidates:
+        resolved = path.expanduser()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        ordered.append(resolved)
+    return ordered
+
+
+def archive_task_downloads(config: dict, task: core.RequestTask, since: datetime, runner: core.Runner) -> list[Path]:
+    history = next((path for path in history_candidates(config) if path.exists()), None)
+    if history is None:
+        runner.log_event(
+            "WARN",
+            "Browser history not found for download recovery",
+            tried_paths=[str(path) for path in history_candidates(config)],
+        )
         return []
 
-    history = Path(user_data_dir) / "Default" / "History"
     if not history.exists():
-        runner.log_event("WARN", "Edge history not found for download recovery", history=str(history))
+        runner.log_event("WARN", "Browser history not found for download recovery", history=str(history))
         return []
 
     tmp = Path(tempfile.gettempdir()) / f"edge_history_recovery_{task.task_id}.sqlite"
     try:
         shutil.copy2(history, tmp)
     except OSError as ex:
-        runner.log_event("WARN", "Could not copy Edge history for download recovery", error=str(ex))
+        runner.log_event("WARN", "Could not copy browser history for download recovery", error=str(ex))
         return []
 
     since_chrome = chrome_time(since)
@@ -269,7 +314,7 @@ def archive_task_downloads(config: dict, task: core.RequestTask, since: datetime
         finally:
             con.close()
     except sqlite3.Error as ex:
-        runner.log_event("WARN", "Could not read Edge download history", error=str(ex))
+        runner.log_event("WARN", "Could not read browser download history", error=str(ex))
         return []
 
     out_dir = Path(config.get("download_dir", "output/downloads")) / "by_task" / task.task_id

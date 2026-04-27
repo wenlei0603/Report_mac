@@ -18,6 +18,12 @@ Use this for normal multi-day work:
 .\start_manual_loop.bat
 ```
 
+On macOS:
+
+```bash
+bash ./start_manual_loop.sh
+```
+
 What it does:
 
 - Checks whether Chrome CDP is already available at `http://127.0.0.1:9222/json/version`.
@@ -98,6 +104,12 @@ Use this only when you want to restart the entire process from the first task:
 .\init_manual_loop_state.bat
 ```
 
+On macOS:
+
+```bash
+bash ./init_manual_loop_state.sh
+```
+
 It requires typing:
 
 ```text
@@ -119,6 +131,12 @@ This button creates timestamped output files for an isolated run:
 .\start_manual_loop_new_run.bat
 ```
 
+On macOS:
+
+```bash
+bash ./start_manual_loop_new_run.sh
+```
+
 This is not the default daily workflow. Use it only when you want a separate one-off batch with timestamped logs.
 
 ## Configuration
@@ -129,12 +147,24 @@ Main config:
 config/config.yaml
 ```
 
+macOS example config:
+
+```text
+config/config.macos.example.yaml
+```
+
 Important fields:
 
 - `workspace_url`: LSEG Research Next URL.
 - `input_file`: task input file.
 - `cdp_endpoint`: Chrome CDP endpoint, normally `http://127.0.0.1:9222`.
 - `selectors`: UI selectors used by the automation.
+
+For macOS setup:
+
+- Copy `config/config.macos.example.yaml` to `config/config.macos.yaml`.
+- Update `input_file` to the dataset location on your Mac.
+- Keep `browser.user_data_dir` aligned with the profile launched by `start_manual_loop.sh`.
 
 The manual loop forces these runtime behavior settings:
 
@@ -165,11 +195,23 @@ $env:PYTHONPATH = (Resolve-Path .deps).Path
 .\.venv\Scripts\python.exe scripts\manual_loop_driver.py --config config\config.yaml --day-page-limit 650
 ```
 
+macOS:
+
+```bash
+PYTHONPATH="$(pwd)/.deps" ./.venv/bin/python scripts/manual_loop_driver.py --config config/config.macos.yaml --day-page-limit 650
+```
+
 Start from a specific task:
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path .deps).Path
 .\.venv\Scripts\python.exe scripts\manual_loop_driver.py --config config\config.yaml --start-from-task T0100 --day-page-limit 650
+```
+
+macOS:
+
+```bash
+PYTHONPATH="$(pwd)/.deps" ./.venv/bin/python scripts/manual_loop_driver.py --config config/config.macos.yaml --start-from-task T0100 --day-page-limit 650
 ```
 
 Change the daily warning threshold:
@@ -179,6 +221,12 @@ $env:PYTHONPATH = (Resolve-Path .deps).Path
 .\.venv\Scripts\python.exe scripts\manual_loop_driver.py --config config\config.yaml --day-page-limit 600
 ```
 
+macOS:
+
+```bash
+PYTHONPATH="$(pwd)/.deps" ./.venv/bin/python scripts/manual_loop_driver.py --config config/config.macos.yaml --day-page-limit 600
+```
+
 Legacy dry run for task parsing:
 
 ```powershell
@@ -186,9 +234,15 @@ $env:PYTHONPATH = (Resolve-Path .deps).Path
 .\.venv\Scripts\python.exe scripts\lseg_rpa.py --config config\config.yaml --dry-run
 ```
 
+macOS:
+
+```bash
+PYTHONPATH="$(pwd)/.deps" ./.venv/bin/python scripts/lseg_rpa.py --config config/config.macos.yaml --dry-run
+```
+
 ## Notes
 
-- Chrome uses the persistent profile `D:\chrome-rpa-profile`, so login/session state can survive restarts.
+- The startup scripts use a persistent browser profile so login/session state can survive restarts.
 - If the LSEG session expires, log in again in the Chrome window, then continue from the terminal prompt.
 - The script only knows page counts that you manually enter after each task.
 - `skipped` tasks are not final; they will appear again in later runs unless they are later recorded as `downloaded`, `no_report`, or `task_failed`.
